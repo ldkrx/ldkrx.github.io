@@ -9,6 +9,7 @@ import tailwindcss from "@tailwindcss/vite";
 const config = defineConfig({
   base: "/",
   resolve: { tsconfigPaths: true },
+  test: { include: ["src/**/*.test.{ts,tsx}"] },
   plugins: [
     devtools(),
     tailwindcss(),

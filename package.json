@@ -11,6 +11,8 @@
   "scripts": {
     "ready": "vp check && vp run -r test && vp run -r build",
     "dev": "vp run web#dev",
+    "dev:worker": "vp run contributions-worker#dev",
+    "deploy:worker": "vp run contributions-worker#deploy",
     "prepare": "vp config"
   },
   "devDependencies": {
