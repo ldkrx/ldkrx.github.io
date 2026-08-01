@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { Button } from "../ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
@@ -55,48 +56,20 @@ function computeStreaks(days: Contributions["days"]): { current: number; longest
   return { current, longest };
 }
 
-async function loadContributions(): Promise<Contributions | null> {
-  try {
-    const res = await fetch(contributionsApiUrl, { signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) return null;
-    return (await res.json()) as Contributions;
-  } catch {
-    return null;
-  }
+async function loadContributions(): Promise<Contributions> {
+  const res = await fetch(contributionsApiUrl, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error("Failed to load contributions");
+  return (await res.json()) as Contributions;
 }
 
 export function ActivitiesSection() {
-  const [data, setData] = useState<Contributions | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["contributions"],
+    queryFn: loadContributions,
+  });
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(false);
-    loadContributions()
-      .then((result) => {
-        if (!active) return;
-        if (result) {
-          setData(result);
-        } else {
-          setError(true);
-        }
-      })
-      .catch(() => {
-        if (active) setError(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-
-  if (loading) return <ActivitiesPlaceholder />;
-  if (error) return <ActivitiesError onRetry={() => setAttempt((attempt) => attempt + 1)} />;
+  if (isPending) return <ActivitiesPlaceholder />;
+  if (isError) return <ActivitiesError onRetry={() => void refetch()} />;
   if (!data) return null;
 
   return <ActivitiesChart data={data} />;
